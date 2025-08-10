@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scoreboard Pétanque</title>
+    <!-- Chargement de Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chargement des bibliothèques React -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Chargement de Babel pour la prise en charge de JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: transparent;
+        margin: 0;
+        padding: 0;
+      }
+      #root {
+        min-height: 100vh;
+        width: 100vw;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: start;
+        padding-top: 150px;
+      }
+    </style>
+    <script>
+      // Détection du mode overlay via ?overlay
+      const urlParams = new URLSearchParams(window.location.search);
+      window.isOverlayMode = urlParams.has('overlay');
+    </script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const App = () => {
+          const [teamA, setTeamA] = useState({ name: 'C S T B', score: 0 });
+          const [teamB, setTeamB] = useState({ name: 'A S S D H', score: 0 });
+          const [manche, setManche] = useState(1);
+          const [boulesA, setBoulesA] = useState(Array(6).fill(true));
+          const [boulesB, setBoulesB] = useState(Array(6).fill(true));
+          const [showControls, setShowControls] = useState(!window.isOverlayMode);
+          const [showScoreboard, setShowScoreboard] = useState(true);
+          const [elapsedTime, setElapsedTime] = useState(0);
+          const [isRunning, setIsRunning] = useState(false);
+          const [isGameOver, setIsGameOver] = useState(false);
+
+          useEffect(() => {
+            let intervalId;
+            if (isRunning) {
+              intervalId = setInterval(() => {
+                setElapsedTime(prevTime => prevTime + 1);
+              }, 1000);
+            }
+            return () => clearInterval(intervalId);
+          }, [isRunning]);
+
+          useEffect(() => {
+            if (teamA.score >= 13 || teamB.score >= 13) {
+              setIsGameOver(true);
+              setIsRunning(false);
+            } else {
+              setIsGameOver(false);
+            }
+          }, [teamA.score, teamB.score]);
+
+          const formatTime = (totalSeconds) => {
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            return [hours, minutes, seconds]
+              .map(v => v < 10 ? `0${v}` : v)
+              .join(':');
+          };
+
+          const handleResetScores = () => {
+            setTeamA(prev => ({ ...prev, score: 0 }));
+            setTeamB(prev => ({ ...prev, score: 0 }));
+            setIsGameOver(false);
+          };
+
+          const handleResetBoules = () => {
+            setBoulesA(Array(6).fill(true));
+            setBoulesB(Array(6).fill(true));
+          };
+
+          const handleResetManche = () => {
+            setManche(1);
+            handleResetBoules();
+            setIsGameOver(false);
+          };
+
+          const handleResetMatch = () => {
+            setTeamA(prev => ({ ...prev, score: 0 }));
+            setTeamB(prev => ({ ...prev, score: 0 }));
+            setManche(1);
+            setBoulesA(Array(6).fill(true));
+            setBoulesB(Array(6).fill(true));
+            setIsGameOver(false);
+            setElapsedTime(0);
+            setIsRunning(false);
+          };
+
+          const handleScoreChangeA = (change) => setTeamA(prev => ({ ...prev, score: Math.max(0, prev.score + change) }));
+          const handleScoreChangeB = (change) => setTeamB(prev => ({ ...prev, score: Math.max(0, prev.score + change) }));
+
+          return (
+            <div className="min-h-screen bg-transparent font-sans text-white">
+
+              {/* Scoreur affiché */}
+              <div className={`fixed top-2 left-2 z-50 flex flex-col space-y-1 transition-transform duration-500 ease-in-out ${showScoreboard ? 'translate-x-0' : '-translate-x-full'}`}>
+                <div className="w-80 p-2 bg-gray-100 bg-opacity-90 rounded-md shadow-lg border border-gray-300">
+                  <div className="flex justify-between items-center text-sm font-semibold mb-1">
+                    <div className="flex items-center space-x-2">
+                      <span className="text-lg font-black uppercase text-black w-40 truncate">{teamA.name}</span>
+                      <div className="flex space-x-1">
+                        {boulesA.map((available, index) => (
+                          <div key={index} className={`w-2.5 h-2.5 rounded-full ${available ? 'bg-black' : 'bg-gray-300'}`}></div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="w-10 h-10 flex items-center justify-center bg-red-500 rounded-md">
+                      <span className="text-lg font-bold text-white">{teamA.score}</span>
+                    </div>
+                  </div>
+
+                  <div className="w-full h-1 bg-red-500 my-2"></div>
+
+                  <div className="flex justify-between items-center text-sm font-semibold mt-1">
+                    <div className="flex items-center space-x-2">
+                      <span className="text-lg font-black uppercase text-black w-40 truncate">{teamB.name}</span>
+                      <div className="flex space-x-1">
+                        {boulesB.map((available, index) => (
+                          <div key={index} className={`w-2.5 h-2.5 rounded-full ${available ? 'bg-black' : 'bg-gray-300'}`}></div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="w-10 h-10 flex items-center justify-center bg-red-500 rounded-md">
+                      <span className="text-lg font-bold text-white">{teamB.score}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex space-x-1">
+                  <div className="w-20 p-1 bg-red-500 rounded-md text-center">
+                    <span className="text-sm font-medium text-white">Mène : {manche}</span>
+                  </div>
+                  <div className="w-32 p-1 flex items-center justify-between bg-red-500 rounded-md">
+                    <span className="text-sm font-medium text-white px-2">{formatTime(elapsedTime)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bouton afficher contrôles - caché si overlay */}
+              {!showControls && !window.isOverlayMode && (
+                <button
+                  onClick={() => setShowControls(true)}
+                  className="fixed bottom-8 right-8 px-6 py-3 bg-gray-700 text-white rounded-full shadow-lg"
+                >
+                  Afficher les contrôles
+                </button>
+              )}
+
+              {/* Zone contrôles cachée si overlay */}
+              <div style={{ display: (showControls && !window.isOverlayMode) ? 'block' : 'none' }}>
+                <h2 className="text-2xl font-bold mb-6 text-gray-200 text-center">Contrôles de jeu</h2>
+                <button onClick={() => handleScoreChangeA(1)}>+1 A</button>
+                <button onClick={() => handleScoreChangeA(-1)}>-1 A</button>
+                <button onClick={() => handleScoreChangeB(1)}>+1 B</button>
+                <button onClick={() => handleScoreChangeB(-1)}>-1 B</button>
+                <button onClick={handleResetMatch}>Reset Match</button>
+              </div>
+
+            </div>
+          );
+        };
+
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+    </script>
+</body>
+</html>
